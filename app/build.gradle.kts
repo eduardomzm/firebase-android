@@ -62,6 +62,7 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-storage")
     implementation("com.google.firebase:firebase-crashlytics")
+    implementation("com.google.firebase:firebase-config")
 
     // Inicio de sesión con Google (Credential Manager)
     implementation("androidx.credentials:credentials:1.5.0")

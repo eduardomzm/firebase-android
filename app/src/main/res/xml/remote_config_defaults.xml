@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Valores por defecto de Remote Config: se usan hasta que se descargan los de la consola -->
+<defaultsMap>
+    <entry>
+        <key>welcome_message</key>
+        <value>Bienvenidx</value>
+    </entry>
+    <entry>
+        <key>is_button_visible</key>
+        <value>true</value>
+    </entry>
+</defaultsMap>

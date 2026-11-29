@@ -65,6 +65,8 @@ import com.eduardomzm.android_firebase.utils.CloudStorageManager
 import com.eduardomzm.android_firebase.ui.screens.storage.CloudStorageScreen
 import androidx.compose.material.icons.filled.Photo
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
+import com.eduardomzm.android_firebase.utils.RemoteConfigManager
 import androidx.compose.material.icons.filled.Warning
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.crashlytics.setCustomKeys
@@ -79,6 +81,11 @@ fun HomeScreen(analytics: AnalyticsManager, auth: AuthManager, navigation: NavCo
 
     var showDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    // Remote Config: mensaje de bienvenida y visibilidad del botón de prueba de Crashlytics
+    val remoteConfig = remember { RemoteConfigManager() }
+    val welcomeMessage by remoteConfig.welcomeMessage.collectAsState()
+    val isButtonVisible by remoteConfig.isButtonVisible.collectAsState()
 
     val onLogoutConfirmed: () -> Unit = {
         scope.launch {
@@ -125,7 +132,7 @@ fun HomeScreen(analytics: AnalyticsManager, auth: AuthManager, navigation: NavCo
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = if (!user?.displayName.isNullOrBlank()) "Hola ${user?.displayName}" else "Bienvenidx",
+                                text = if (!user?.displayName.isNullOrBlank()) "Hola ${user?.displayName}" else welcomeMessage,
                                 fontSize = 20.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -144,7 +151,7 @@ fun HomeScreen(analytics: AnalyticsManager, auth: AuthManager, navigation: NavCo
                 },
                 colors = TopAppBarDefaults.topAppBarColors(),
                 actions = {
-                    IconButton(
+                    if (isButtonVisible) IconButton(
                         onClick = {
                             val crashlytics = FirebaseCrashlytics.getInstance()
                             crashlytics.setCustomKey("pruebaClaveHome", "Valor a enviar")
