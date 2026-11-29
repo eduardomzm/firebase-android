@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 
 class AnalyticsManager(context: Context) {
     private val firebaseAnalytics: FirebaseAnalytics by lazy { FirebaseAnalytics.getInstance(context) }
@@ -37,5 +38,7 @@ class AnalyticsManager(context: Context) {
             putString("error", error)
         }
         logEvent("error", params)
+        // También se reporta a Crashlytics como error no fatal (la app no se cierra)
+        FirebaseCrashlytics.getInstance().recordException(Exception(error))
     }
 }

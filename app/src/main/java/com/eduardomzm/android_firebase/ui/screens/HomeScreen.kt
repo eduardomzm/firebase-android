@@ -65,6 +65,9 @@ import com.eduardomzm.android_firebase.utils.CloudStorageManager
 import com.eduardomzm.android_firebase.ui.screens.storage.CloudStorageScreen
 import androidx.compose.material.icons.filled.Photo
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Warning
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.crashlytics.setCustomKeys
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,6 +144,26 @@ fun HomeScreen(analytics: AnalyticsManager, auth: AuthManager, navigation: NavCo
                 },
                 colors = TopAppBarDefaults.topAppBarColors(),
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val crashlytics = FirebaseCrashlytics.getInstance()
+                            crashlytics.setCustomKey("pruebaClaveHome", "Valor a enviar")
+                            crashlytics.log("Mensaje log desde HomeScreen")
+                            crashlytics.setUserId(user?.uid ?: "Sin ID")
+                            crashlytics.setCustomKeys {
+                                key("str", "hola")
+                                key("bool", true)
+                                key("int", 5)
+                                key("long", 5L)
+                                key("float", 1.0f)
+                                key("double", 1.0)
+                            }
+
+                            throw RuntimeException("Error forzado desde HomeScreen")
+                        }
+                    ) {
+                        Icon(Icons.Default.Warning, contentDescription = "Forzar error")
+                    }
                     IconButton(
                         onClick = {
                             showDialog = true
