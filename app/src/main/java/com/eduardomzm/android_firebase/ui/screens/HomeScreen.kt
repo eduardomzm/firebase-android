@@ -61,6 +61,9 @@ import com.eduardomzm.android_firebase.utils.AnalyticsManager
 import com.eduardomzm.android_firebase.utils.AuthManager
 import com.eduardomzm.android_firebase.utils.RealtimeManager
 import com.eduardomzm.android_firebase.utils.FirestoreManager
+import com.eduardomzm.android_firebase.utils.CloudStorageManager
+import com.eduardomzm.android_firebase.ui.screens.storage.CloudStorageScreen
+import androidx.compose.material.icons.filled.Photo
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -191,7 +194,8 @@ fun LogoutDialog(onConfirmLogout: () -> Unit, onDismiss: () -> Unit) {
 fun BottomBar(navController: NavHostController) {
     val screens = listOf(
         BottomNavScreen.Contact,
-        BottomNavScreen.Note
+        BottomNavScreen.Note,
+        BottomNavScreen.Photos
     )
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -229,12 +233,16 @@ fun RowScope.AddItem(screens: BottomNavScreen, currentDestination: NavDestinatio
 fun BottomNavGraph(navController: NavHostController, authManager: AuthManager) {
     val realtime = remember { RealtimeManager(authManager) }
     val firestore = remember { FirestoreManager(authManager) }
+    val storage = remember { CloudStorageManager(authManager) }
     NavHost(navController = navController, startDestination = BottomNavScreen.Contact.route) {
         composable(route = BottomNavScreen.Contact.route) {
             ContactsScreen(realtime = realtime, authManager = authManager)
         }
         composable(route = BottomNavScreen.Note.route) {
             NotesScreen(firestore = firestore)
+        }
+        composable(route = BottomNavScreen.Photos.route) {
+            CloudStorageScreen(storage = storage)
         }
     }
 }
@@ -249,5 +257,10 @@ sealed class BottomNavScreen(val route: String, val title: String, val icon: Ima
         route = "notes",
         title = "Notas",
         icon = Icons.Default.List
+    )
+    object Photos : BottomNavScreen(
+        route = "photos",
+        title = "Fotos",
+        icon = Icons.Default.Photo
     )
 }
