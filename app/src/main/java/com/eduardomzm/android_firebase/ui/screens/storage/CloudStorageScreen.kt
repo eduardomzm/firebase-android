@@ -31,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,13 +64,18 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    var gallery by remember { mutableStateOf<List<String>>(emptyList()) }
+    val gallery by storage.gallery.collectAsState()
+    var loading by remember { mutableStateOf(gallery.isEmpty()) }
     var uploading by remember { mutableStateOf(false) }
     // Archivo temporal donde la cámara guarda la foto antes de subirla
     var pendingPhoto by remember { mutableStateOf<File?>(null) }
 
-    fun refreshGallery() {
-        scope.launch { gallery = storage.getUserImages() }
+    suspend fun refreshGallery() {
+        val result = storage.refreshGallery()
+        if (result is AuthRes.Error) {
+            Toast.makeText(context, "No se pudieron cargar las fotos", Toast.LENGTH_SHORT).show()
+        }
+        loading = false
     }
 
     fun upload(fileName: String, uri: Uri) {
@@ -78,7 +84,7 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
             when (val result = storage.uploadFile(fileName, uri)) {
                 is AuthRes.Success -> {
                     Toast.makeText(context, "Foto subida", Toast.LENGTH_SHORT).show()
-                    gallery = storage.getUserImages()
+                    refreshGallery()
                 }
                 is AuthRes.Error -> Toast.makeText(context, result.errorMessage, Toast.LENGTH_LONG).show()
             }
@@ -86,6 +92,7 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
         }
     }
 
+    // Al entrar a la pestaña se muestran las fotos guardadas y se actualizan en segundo plano
     LaunchedEffect(Unit) { refreshGallery() }
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -114,7 +121,7 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) upload("IMG_${timeStamp()}.jpg", uri)
+        if (uri != null) upload("${timeStamp()}_galeria.jpg", uri)
     }
 
     Scaffold(
@@ -148,7 +155,9 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
                 .padding(contentPadding)
                 .fillMaxSize()
         ) {
-            if (gallery.isEmpty()) {
+            if (gallery.isEmpty() && loading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else if (gallery.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -191,7 +200,7 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
                     }
                 }
             }
-            if (uploading) {
+            if (uploading && !(gallery.isEmpty() && loading)) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
@@ -201,7 +210,7 @@ fun CloudStorageScreen(storage: CloudStorageManager) {
 private fun timeStamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
 
 private fun Context.createImageFile(): File =
-    File.createTempFile("JPEG_${timeStamp()}_", ".jpg", externalCacheDir)
+    File.createTempFile("${timeStamp()}_camara_", ".jpg", externalCacheDir)
 
 private fun Context.uriFor(file: File): Uri =
     FileProvider.getUriForFile(this, "$packageName.provider", file)
