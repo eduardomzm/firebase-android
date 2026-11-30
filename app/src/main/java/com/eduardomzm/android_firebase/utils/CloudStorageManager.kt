@@ -11,7 +11,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
+
+/** Una foto guardada en Storage: su ruta (para borrarla) y su URL de descarga (para mostrarla). */
+data class Photo(val path: String, val url: String)
 
 /**
  * Operaciones de Cloud Storage para las fotos.
@@ -21,8 +25,8 @@ class CloudStorageManager(private val authManager: AuthManager) {
     private val storageRef = Firebase.storage.reference
 
     // Última lista descargada: al volver a la pestaña se muestra al instante mientras se actualiza
-    private val _gallery = MutableStateFlow<List<String>>(emptyList())
-    val gallery: StateFlow<List<String>> = _gallery.asStateFlow()
+    private val _gallery = MutableStateFlow<List<Photo>>(emptyList())
+    val gallery: StateFlow<List<Photo>> = _gallery.asStateFlow()
 
     private fun userPhotosRef(): StorageReference {
         val uid = authManager.getCurrentUser()?.uid ?: "sin_usuario"
@@ -50,7 +54,7 @@ class CloudStorageManager(private val authManager: AuthManager) {
                     async {
                         val created = async { item.metadata.await().creationTimeMillis }
                         val url = async { item.downloadUrl.await().toString() }
-                        created.await() to url.await()
+                        created.await() to Photo(path = item.path, url = url.await())
                     }
                 }.awaitAll()
             }
@@ -59,6 +63,24 @@ class CloudStorageManager(private val authManager: AuthManager) {
         } catch (e: Exception) {
             Log.e(TAG, "Error al cargar las fotos", e)
             AuthRes.Error(e.message ?: "Error al cargar las fotos")
+        }
+    }
+
+    /** Borra una o varias fotos de Storage (en paralelo) y las quita de la galería. */
+    suspend fun deletePhotos(photos: Collection<Photo>): AuthRes<Unit> {
+        if (photos.isEmpty()) return AuthRes.Success(Unit)
+        return try {
+            coroutineScope {
+                photos.map { photo -> async { storageRef.child(photo.path).delete().await() } }.awaitAll()
+            }
+            val deleted = photos.map { it.path }.toSet()
+            _gallery.update { list -> list.filterNot { it.path in deleted } }
+            AuthRes.Success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error al borrar fotos", e)
+            // Si alguna sí se borró, la lista se recarga para reflejar el estado real
+            refreshGallery()
+            AuthRes.Error(e.message ?: "Error al borrar las fotos")
         }
     }
 
